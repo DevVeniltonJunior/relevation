@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-e2e
+coverage
+playwright-report
+test-results
+blob-report
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.log
