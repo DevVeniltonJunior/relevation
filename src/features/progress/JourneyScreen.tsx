@@ -22,7 +22,7 @@ export function JourneyScreen({ navigate }: { navigate: Navigate }) {
         onBack={() => navigate({ name: 'levels' })}
         backLabel="Voltar para os níveis"
       />
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 sm:px-8">
+      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-20 sm:px-8">
         <div className="mx-auto max-w-xl">
           <section className="card-cream relative overflow-hidden rounded-[2rem] px-6 pt-6 pb-6 text-center">
             <div className="absolute -top-1 -right-4 w-20 sm:w-28">
@@ -62,7 +62,7 @@ export function JourneyScreen({ navigate }: { navigate: Navigate }) {
                   className="flex items-center gap-4 rounded-[1.5rem] bg-celestial-950/55 px-4 py-3 ring-1 ring-lavender-300/25"
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1 * index + 0.2 }}
+                  transition={{ delay: 0.05 * index + 0.1 }}
                 >
                   <LevelIcon icon={content.icon} className="w-14 shrink-0" />
                   <div className="min-w-0 flex-1">

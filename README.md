@@ -28,6 +28,7 @@ site stays gender-neutral until the final screen.
 - [Testing](#testing)
 - [Progress persistence](#progress-persistence)
 - [Privacy limitations of static hosting](#privacy-limitations-of-static-hosting)
+- [Music](#music)
 - [Accessibility and motion](#accessibility-and-motion)
 - [Asset credits and licenses](#asset-credits-and-licenses)
 
@@ -173,7 +174,8 @@ Layouts may be edited by hand; `npm test` reports any problem.
 Hints are unlimited and carry no penalty:
 
 1. The first **Dica** press shows the complementary hint.
-2. Each **Revelar uma letra** press reveals the next character that is still wrong or empty.
+2. **Revelar uma letra** reveals the next character that is still wrong or empty, then closes the
+   dialog so the letter can be seen on the board. Open **Dica** again for another one.
 3. This continues until the word is complete. A word completed entirely through hints counts.
 
 Revealed cells are marked with a small golden dot, protected from editing, saved, and shared with
@@ -301,6 +303,14 @@ Within that limit, the app avoids revealing it by accident:
 If real secrecy matters, keep the variable as `unknown` until the moment you want to reveal, then
 run the deploy workflow.
 
+## Music
+
+An original music-box lullaby (a 16-bar waltz in F major) plays in a loop. It is synthesized live
+with the Web Audio API ([`src/features/music/`](src/features/music/)), so there are no audio files
+or licenses. Browsers only allow sound after an interaction, so it starts on the first tap or key
+press. The round music-note button turns it on or off, and the choice is remembered in this
+browser. Playback pauses while the tab is hidden. On iPhones, the silent switch also mutes it.
+
 ## Accessibility and motion
 
 - Semantic headings and landmarks, labelled buttons, and a modal dialog with focus trap,
@@ -317,10 +327,12 @@ run the deploy workflow.
   28 px; the board scrolls and follows the active cell instead.
 - `prefers-reduced-motion` stops ambient loops, removes confetti and star bursts, and turns
   transitions into simple fades. The countdown and reveal stay fully understandable.
-- Ambient loops pause while the tab is hidden, and animations use only `transform` and `opacity`.
+- Ambient loops pause while the tab is hidden. Animations use only `transform` and `opacity`, and
+  no SVG filters or `backdrop-filter` are used, so phones only composite moving layers.
 
 ## Asset credits and licenses
 
+- **Music.** Original composition for this project, synthesized in the browser.
 - **Illustrations.** The teddy bear astronaut, clouds, moon, planet, rocket, stars, ribbon, level
   icons (telescope, books, ultrasound, rattle), lightbulb and interface icons are original SVG made
   for this project, in [`src/components/illustrations/`](src/components/illustrations/). No

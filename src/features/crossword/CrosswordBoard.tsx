@@ -107,7 +107,7 @@ export function CrosswordBoard({
   return (
     <div
       ref={scrollRef}
-      className={`no-scrollbar relative flex min-h-0 flex-1 overflow-auto overscroll-contain rounded-[1.75rem] bg-celestial-950/55 p-1.5 backdrop-blur-sm transition-shadow ${focused ? 'ring-2 ring-star/70' : 'ring-1 ring-lavender-300/25'}`}
+      className={`no-scrollbar relative flex min-h-0 flex-1 overflow-auto overscroll-contain rounded-[1.75rem] bg-celestial-950/75 p-1.5 transition-shadow ${focused ? 'ring-2 ring-star/70' : 'ring-1 ring-lavender-300/25'}`}
     >
       <div
         role="group"

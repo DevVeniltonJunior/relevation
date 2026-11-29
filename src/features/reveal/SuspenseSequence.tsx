@@ -4,7 +4,7 @@ import { Cloud } from '@/components/illustrations/Scenery';
 import { Screen } from '@/components/layout/Screen';
 
 const COUNTDOWN_FROM = 5;
-const INTRO_MS = 2600;
+const INTRO_MS = 2000;
 const BURST_MS = 700;
 
 interface SuspenseSequenceProps {
@@ -46,7 +46,7 @@ export function SuspenseSequence({ onIntensity, onDone }: SuspenseSequenceProps)
   const line = (delay: number) => ({
     initial: { opacity: 0, y: 14 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.7, delay, ease: [0.33, 1, 0.68, 1] as const },
+    transition: { duration: 0.55, delay, ease: [0.33, 1, 0.68, 1] as const },
   });
 
   return (
@@ -54,14 +54,14 @@ export function SuspenseSequence({ onIntensity, onDone }: SuspenseSequenceProps)
       <motion.h1 {...line(0.2)} className="text-glow font-display text-5xl text-star sm:text-6xl">
         Parabéns!
       </motion.h1>
-      <motion.p {...line(0.8)} className="mt-3 text-2xl font-extrabold text-cream">
+      <motion.p {...line(0.6)} className="mt-3 text-2xl font-extrabold text-cream">
         Vocês completaram nossa aventura!
       </motion.p>
-      <motion.p {...line(1.4)} className="mt-2 max-w-md text-lg font-semibold text-lavender-100">
+      <motion.p {...line(1.05)} className="mt-2 max-w-md text-lg font-semibold text-lavender-100">
         Agora chegou a hora de descobrir o grande segredo...
       </motion.p>
 
-      <motion.div {...line(2.1)} className="mt-8 flex flex-col items-center">
+      <motion.div {...line(1.5)} className="mt-8 flex flex-col items-center">
         <p className="text-lg font-bold text-lavender-100">A revelação será em:</p>
         <div className="relative mt-2 h-44 w-64 sm:h-52 sm:w-80">
           <motion.div
@@ -75,11 +75,7 @@ export function SuspenseSequence({ onIntensity, onDone }: SuspenseSequenceProps)
             transition={{ duration: bursting ? 0.6 : 0.9, ease: 'easeOut' }}
           />
           <div className="animate-float-soft absolute inset-0">
-            <Cloud
-              shape={1}
-              tone="cream"
-              className="h-full w-full drop-shadow-[0_0_30px_rgba(255,213,128,0.55)]"
-            />
+            <Cloud shape={1} tone="cream" className="h-full w-full" />
           </div>
           <div
             className="absolute inset-0 flex items-center justify-center pt-3"

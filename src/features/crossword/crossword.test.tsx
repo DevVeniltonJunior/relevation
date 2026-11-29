@@ -130,38 +130,56 @@ describe('crossword screen', () => {
 });
 
 describe('hints', () => {
-  it('opens the hint dialog, reveals letters one at a time and closes', async () => {
+  async function revealOneLetter(user: ReturnType<typeof renderApp>['user']) {
+    await user.click(screen.getByRole('button', { name: 'Dica' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Dica' });
+    await user.click(within(dialog).getByRole('button', { name: 'Revelar uma letra' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  }
+
+  it('shows the hint first and reveals exactly one letter per request', async () => {
     const { user, container } = renderApp({ hash: '#/nivel/1' });
     await user.click(screen.getByRole('button', { name: 'Dica' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Dica' });
     expect(within(dialog).getByText('É o décimo mês do ano.')).toBeInTheDocument();
     expect(wordOnBoard(container, 1, 'papai-1')).toBe('_______');
+    // "Fechar" gets focus so a stray Enter or Space never spends a letter.
+    expect(within(dialog).getByRole('button', { name: 'Fechar' })).toHaveFocus();
 
     await user.click(within(dialog).getByRole('button', { name: 'Revelar uma letra' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Revelar uma letra' }));
-    expect(wordOnBoard(container, 1, 'papai-1')).toBe('OU_____');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(wordOnBoard(container, 1, 'papai-1')).toBe('O______');
     expect(
       cellElement(container, level1.board.wordsById.get('papai-1')!.cells[0]!),
     ).toHaveAttribute('data-revealed', 'true');
 
+    await revealOneLetter(user);
+    expect(wordOnBoard(container, 1, 'papai-1')).toBe('OU_____');
+  });
+
+  it('closes the hint with Escape without revealing anything', async () => {
+    const { user, container } = renderApp({ hash: '#/nivel/1' });
+    await user.click(screen.getByRole('button', { name: 'Dica' }));
+    await screen.findByRole('dialog', { name: 'Dica' });
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(wordOnBoard(container, 1, 'papai-1')).toBe('_______');
   });
 
   it('completes a word entirely through hints', async () => {
     const { user, container } = renderApp({ hash: '#/nivel/1' });
+    for (let i = 0; i < 7; i++) await revealOneLetter(user);
+    expect(wordOnBoard(container, 1, 'papai-1')).toBe('OUTUBRO');
+    expect(screen.getByText('1 de 10')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Pergunta anterior' }));
     await user.click(screen.getByRole('button', { name: 'Dica' }));
     const dialog = await screen.findByRole('dialog', { name: 'Dica' });
-    for (let i = 0; i < 7; i++) {
-      await user.click(within(dialog).getByRole('button', { name: 'Revelar uma letra' }));
-    }
     expect(within(dialog).getByText(/Palavra descoberta: OUTUBRO/)).toBeInTheDocument();
     expect(
       within(dialog).queryByRole('button', { name: 'Revelar uma letra' }),
     ).not.toBeInTheDocument();
-    expect(wordOnBoard(container, 1, 'papai-1')).toBe('OUTUBRO');
-    expect(screen.getByText('1 de 10')).toBeInTheDocument();
   });
 
   it('reveals the 1998 segment together with the first hint', async () => {

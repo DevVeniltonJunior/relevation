@@ -72,7 +72,7 @@ function SecretKept({ navigate }: { navigate: Navigate }) {
           className="text-glow mt-4 font-display text-4xl leading-snug text-cream sm:text-5xl"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.6 }}
+          transition={{ delay: 0.2, duration: 0.45 }}
         >
           O grande segredo ainda está guardado!
         </motion.h1>
@@ -80,7 +80,7 @@ function SecretKept({ navigate }: { navigate: Navigate }) {
           className="mt-4 text-xl font-bold text-lavender-100"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.6 }}
+          transition={{ delay: 0.35, duration: 0.45 }}
         >
           Em breve, vamos descobrir juntos!
         </motion.p>
@@ -88,7 +88,7 @@ function SecretKept({ navigate }: { navigate: Navigate }) {
           className="mt-10 flex w-full flex-col items-center gap-3"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.9 }}
+          transition={{ delay: 0.5 }}
         >
           <Button
             size="lg"

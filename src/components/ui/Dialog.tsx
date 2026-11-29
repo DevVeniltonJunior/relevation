@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 
 interface DialogProps {
   open: boolean;
@@ -8,6 +8,8 @@ interface DialogProps {
   icon?: ReactNode;
   children: ReactNode;
   actions: ReactNode;
+  /** Element to focus after closing; defaults to whatever was focused before opening. */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])';
@@ -16,7 +18,15 @@ const FOCUSABLE = 'button:not([disabled]), [href], input, [tabindex]:not([tabind
  * Cream modal dialog. Focus moves into the dialog, stays trapped while open
  * and returns to the previously focused element on close.
  */
-export function Dialog({ open, onClose, title, icon, children, actions }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  icon,
+  children,
+  actions,
+  returnFocusRef,
+}: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -24,7 +34,7 @@ export function Dialog({ open, onClose, title, icon, children, actions }: Dialog
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
+    const returnTo = returnFocusRef?.current ?? (document.activeElement as HTMLElement | null);
     const panel = panelRef.current;
     const initial =
       panel?.querySelector<HTMLElement>('[data-autofocus]') ??
@@ -53,9 +63,9 @@ export function Dialog({ open, onClose, title, icon, children, actions }: Dialog
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      previous?.focus({ preventScroll: true });
+      returnTo?.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, returnFocusRef]);
 
   return (
     <AnimatePresence>
@@ -71,7 +81,7 @@ export function Dialog({ open, onClose, title, icon, children, actions }: Dialog
             type="button"
             tabIndex={-1}
             aria-label="Fechar"
-            className="absolute inset-0 cursor-default bg-celestial-950/45 backdrop-blur-[2px]"
+            className="absolute inset-0 cursor-default bg-celestial-950/60"
             onClick={onClose}
           />
           <motion.div

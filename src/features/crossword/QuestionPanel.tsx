@@ -64,7 +64,7 @@ export function QuestionPanel({
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.12 }}
         >
           <p
             className="mt-1 text-lg leading-snug font-bold text-ink sm:text-xl"

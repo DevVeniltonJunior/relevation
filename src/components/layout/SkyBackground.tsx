@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, type CSSProperties } from 'react';
 import {
   Cloud,
   Moon,
@@ -17,7 +17,7 @@ function seeded(seed: number) {
 }
 
 const random = seeded(42);
-const STARS = Array.from({ length: 38 }, (_, index) => ({
+const STARS = Array.from({ length: 26 }, (_, index) => ({
   id: index,
   left: random() * 100,
   top: random() * 72,
@@ -26,7 +26,7 @@ const STARS = Array.from({ length: 38 }, (_, index) => ({
   delay: random() * -6,
   sparkle: index % 6 === 0,
 }));
-const PARTICLES = Array.from({ length: 12 }, (_, index) => ({
+const PARTICLES = Array.from({ length: 8 }, (_, index) => ({
   id: index,
   left: 4 + random() * 92,
   size: 3 + random() * 4,
@@ -52,7 +52,11 @@ interface SkyBackgroundProps {
  * CSS transform/opacity loops, and pointer parallax moves whole layers via the
  * `translate` property so it never fights the running animations.
  */
-export function SkyBackground({ intensity = 0, quiet = false }: SkyBackgroundProps) {
+// Memoized: the sky is shared by every screen and must not re-render on each keystroke.
+export const SkyBackground = memo(function SkyBackground({
+  intensity = 0,
+  quiet = false,
+}: SkyBackgroundProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -214,4 +218,4 @@ export function SkyBackground({ intensity = 0, quiet = false }: SkyBackgroundPro
       </div>
     </div>
   );
-}
+});

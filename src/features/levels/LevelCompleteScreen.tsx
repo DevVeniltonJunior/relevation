@@ -25,7 +25,7 @@ export function LevelCompleteScreen({
 
   return (
     <Screen className="items-center overflow-y-auto px-5 pt-[max(1.5rem,5vh)] pb-8 text-center">
-      <Confetti colors={NEUTRAL_CONFETTI} count={36} delay={0.3} />
+      <Confetti colors={NEUTRAL_CONFETTI} count={32} delay={0.15} />
       <div className="flex w-full max-w-md flex-col items-center">
         <motion.div
           className="relative w-52 sm:w-64"
@@ -34,7 +34,7 @@ export function LevelCompleteScreen({
           transition={{ type: 'spring', stiffness: 140, damping: 14 }}
         >
           <div className="absolute inset-4 rounded-full bg-star/25 blur-3xl" />
-          <StarBurst count={12} radius={150} delay={0.4} />
+          <StarBurst count={12} radius={150} delay={0.2} />
           <div className="animate-float">
             <Mascot
               pose="levelComplete"
@@ -48,7 +48,7 @@ export function LevelCompleteScreen({
           className="mt-2 w-[min(100%,21rem)]"
           initial={{ opacity: 0, y: 14, scaleX: 0.7 }}
           animate={{ opacity: 1, y: 0, scaleX: 1 }}
-          transition={{ duration: 0.6, delay: 0.35, ease: [0.34, 1.56, 0.64, 1] }}
+          transition={{ duration: 0.45, delay: 0.15, ease: [0.34, 1.56, 0.64, 1] }}
         >
           <Ribbon className="w-full">
             <h1 className="font-display text-[1.7rem] whitespace-nowrap text-ink">
@@ -61,7 +61,7 @@ export function LevelCompleteScreen({
           className="mt-4 text-xl font-bold text-lavender-100"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.6 }}
+          transition={{ duration: 0.4, delay: 0.3 }}
         >
           Você completou <span className="text-star">{level.title}</span>!
         </motion.p>
@@ -70,7 +70,7 @@ export function LevelCompleteScreen({
           className="mt-8 flex w-full flex-col items-center gap-3"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.8 }}
+          transition={{ duration: 0.4, delay: 0.4 }}
         >
           {isLast ? (
             <Button
@@ -96,7 +96,7 @@ export function LevelCompleteScreen({
             <button
               type="button"
               onClick={() => navigate({ name: 'levels', unlocked: nextLevelId })}
-              className="min-h-11 rounded-full bg-celestial-950/60 px-4 text-sm font-bold text-lavender-100 backdrop-blur-sm hover:text-cream"
+              className="min-h-11 rounded-full bg-celestial-950/80 px-4 text-sm font-bold text-lavender-100 hover:text-cream"
             >
               Ver todos os níveis
             </button>

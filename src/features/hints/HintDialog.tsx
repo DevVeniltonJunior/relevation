@@ -1,6 +1,7 @@
 import { LightbulbIcon, SparkleIcon } from '@/components/illustrations/Icons';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import type { RefObject } from 'react';
 
 interface HintDialogProps {
   open: boolean;
@@ -10,6 +11,7 @@ interface HintDialogProps {
   revealedSegments: boolean;
   onReveal: () => void;
   onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 export function HintDialog({
@@ -20,20 +22,22 @@ export function HintDialog({
   revealedSegments,
   onReveal,
   onClose,
+  returnFocusRef,
 }: HintDialogProps) {
   return (
     <Dialog
       open={open}
       onClose={onClose}
+      returnFocusRef={returnFocusRef}
       title="Dica"
-      icon={<LightbulbIcon className="w-full drop-shadow-[0_6px_14px_rgba(231,179,93,0.6)]" />}
+      icon={<LightbulbIcon className="w-full" />}
       actions={
         <>
           <Button variant="cream" className="ring-1 ring-lavender-300" onClick={onClose}>
             Fechar
           </Button>
           {canRevealMore && (
-            <Button onClick={onReveal} data-autofocus>
+            <Button onClick={onReveal}>
               <SparkleIcon className="h-4 w-4" />
               Revelar uma letra
             </Button>

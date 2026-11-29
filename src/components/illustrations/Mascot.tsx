@@ -69,13 +69,15 @@ interface MascotProps {
   className?: string;
   /** Accessible name; omit for decorative use. */
   label?: string;
+  /** Turns off the head, blink and arm loops (small decorative uses). */
+  still?: boolean;
 }
 
 /**
  * The teddy bear astronaut. Each body part is its own SVG group so poses can
  * animate arms, head, eyes and props independently (see "Mascot rig" in index.css).
  */
-export function Mascot({ pose = 'idle', className, label }: MascotProps) {
+export function Mascot({ pose = 'idle', className, label, still = false }: MascotProps) {
   const id = useId().replace(/:/g, '');
   const rig = POSES[pose];
   const style = {
@@ -87,7 +89,7 @@ export function Mascot({ pose = 'idle', className, label }: MascotProps) {
 
   const star = (cx: number, cy: number, r: number) => (
     <g>
-      <circle className="m-star-glow" cx={cx} cy={cy} r={r * 1.9} fill={`url(#${id}-glow)`} />
+      <circle cx={cx} cy={cy} r={r * 1.9} fill={`url(#${id}-glow)`} />
       <path
         d={starPath(cx, cy, r)}
         fill={`url(#${id}-gold)`}
@@ -125,7 +127,7 @@ export function Mascot({ pose = 'idle', className, label }: MascotProps) {
   return (
     <svg
       viewBox="-12 -14 228 254"
-      className={`mascot ${className ?? ''}`}
+      className={`mascot ${still ? 'mascot-still' : ''} ${className ?? ''}`}
       style={style}
       data-pose={pose}
       role={label ? 'img' : undefined}
@@ -156,7 +158,7 @@ export function Mascot({ pose = 'idle', className, label }: MascotProps) {
         </radialGradient>
       </defs>
 
-      <g className="m-breathe">
+      <g>
         {/* Backpack */}
         <rect
           x={50}
@@ -308,7 +310,7 @@ export function Mascot({ pose = 'idle', className, label }: MascotProps) {
         strokeWidth={3}
         strokeLinecap="round"
       />
-      <circle className="m-antenna" cx={100} cy={-1} r={9} fill={`url(#${id}-glow)`} />
+      <circle cx={100} cy={-1} r={9} fill={`url(#${id}-glow)`} />
       <circle cx={100} cy={-1} r={5.5} fill="#FFD580" stroke="#E7B35D" strokeWidth={1.5} />
 
       {/* Collar ring */}

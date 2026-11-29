@@ -9,7 +9,8 @@ import {
 } from './support';
 
 test('completes the whole game using only hints', async ({ page }) => {
-  test.setTimeout(300_000);
+  // Every letter is revealed through its own hint dialog, so this playthrough is long.
+  test.setTimeout(900_000);
   await page.goto('./');
   await page.getByRole('button', { name: 'Começar nossa aventura' }).click();
   await page.getByRole('button', { name: /Nível 1/ }).click();

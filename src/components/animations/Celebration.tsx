@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { StarShape } from '@/components/illustrations/Scenery';
 import { starPath } from '@/components/illustrations/star-path';
 
@@ -64,8 +64,12 @@ interface ConfettiProps {
   delay?: number;
 }
 
-/** Falling confetti pieces and little stars; transforms only, removed from the tree when reduced motion is on. */
-export function Confetti({ colors, count = 56, delay = 0 }: ConfettiProps) {
+/**
+ * Falling confetti and little stars. Each piece runs a single CSS transform
+ * animation, so the browser composites it without main-thread work. Hidden
+ * entirely for reduced-motion users.
+ */
+export function Confetti({ colors, count = 40, delay = 0 }: ConfettiProps) {
   const reduced = useReducedMotion();
   const pieces = useMemo(() => {
     const random = seeded(count * 7 + colors.length);
@@ -75,8 +79,8 @@ export function Confetti({ colors, count = 56, delay = 0 }: ConfettiProps) {
       color: colors[index % colors.length]!,
       star: index % 5 === 0,
       size: 7 + random() * 8,
-      duration: 3.6 + random() * 2.6,
-      delay: delay + random() * 1.4,
+      duration: 3.4 + random() * 2.4,
+      delay: delay + random() * 1.2,
       drift: (random() - 0.5) * 140,
       spin: (random() - 0.5) * 900,
     }));
@@ -85,17 +89,20 @@ export function Confetti({ colors, count = 56, delay = 0 }: ConfettiProps) {
   return (
     <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden" aria-hidden="true">
       {pieces.map((piece) => (
-        <motion.span
+        <span
           key={piece.index}
-          className="absolute top-0 block"
-          style={{
-            left: `${piece.left}%`,
-            width: piece.size,
-            height: piece.star ? piece.size : piece.size * 0.55,
-          }}
-          initial={{ y: '-8vh', x: 0, rotate: 0, opacity: 1 }}
-          animate={{ y: '108vh', x: piece.drift, rotate: piece.spin, opacity: [1, 1, 0.9] }}
-          transition={{ duration: piece.duration, delay: piece.delay, ease: [0.25, 0.1, 0.4, 1] }}
+          className="animate-confetti absolute top-0 block"
+          style={
+            {
+              left: `${piece.left}%`,
+              width: piece.size,
+              height: piece.star ? piece.size : piece.size * 0.55,
+              '--confetti-duration': `${piece.duration}s`,
+              '--confetti-delay': `${piece.delay}s`,
+              '--confetti-drift': `${piece.drift}px`,
+              '--confetti-spin': `${piece.spin}deg`,
+            } as CSSProperties
+          }
         >
           {piece.star ? (
             <svg viewBox="0 0 24 24" className="h-full w-full" aria-hidden="true">
@@ -107,7 +114,7 @@ export function Confetti({ colors, count = 56, delay = 0 }: ConfettiProps) {
               style={{ background: piece.color }}
             />
           )}
-        </motion.span>
+        </span>
       ))}
     </div>
   );

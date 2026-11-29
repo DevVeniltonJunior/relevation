@@ -15,7 +15,7 @@ export function RestartAdventure({ onRestarted }: { onRestarted?: () => void }) 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-celestial-950/60 px-4 text-sm font-bold text-lavender-100 ring-1 ring-lavender-300/30 backdrop-blur-sm transition hover:text-cream"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-celestial-950/80 px-4 text-sm font-bold text-lavender-100 ring-1 ring-lavender-300/30 transition hover:text-cream"
       >
         <RestartIcon className="h-4 w-4" />
         Recomeçar a aventura

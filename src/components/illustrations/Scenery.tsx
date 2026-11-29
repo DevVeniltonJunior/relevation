@@ -44,8 +44,9 @@ const CLOUD_TONES: Record<CloudTone, { top: string; bottom: string; rim: string 
 };
 
 /**
- * Watercolor cloud: soft puffs whose edges are roughened with a turbulence
- * displacement filter and gently blurred, like paint bleeding on paper.
+ * Watercolor-style cloud built from overlapping puffs whose radial gradients
+ * fade at the edges. No SVG filters: the cloud is rasterized once and then only
+ * moved by composited transforms, which keeps phones smooth.
  */
 export function Cloud({
   className,
@@ -58,33 +59,31 @@ export function Cloud({
   return (
     <svg viewBox="0 0 300 140" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
+        <radialGradient id={`${id}-puff`} cx="45%" cy="38%" r="60%">
           <stop offset="0%" stopColor={colors.top} />
-          <stop offset="100%" stopColor={colors.bottom} />
-        </linearGradient>
-        <filter id={`${id}-wc`} x="-10%" y="-20%" width="120%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={shape + 3} />
-          <feDisplacementMap in="SourceGraphic" scale={9} />
-          <feGaussianBlur stdDeviation={1.4} />
-        </filter>
+          <stop offset="70%" stopColor={colors.bottom} stopOpacity={0.95} />
+          <stop offset="100%" stopColor={colors.bottom} stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id={`${id}-rim`}>
+          <stop offset="0%" stopColor={colors.rim} stopOpacity={0.75} />
+          <stop offset="100%" stopColor={colors.rim} stopOpacity={0} />
+        </radialGradient>
       </defs>
-      <g filter={`url(#${id}-wc)`}>
-        <g fill={`url(#${id}-fill)`}>
-          {puffs.map(([cx, cy, r]) => (
-            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} />
-          ))}
-        </g>
-        <g fill={colors.rim} opacity={0.55}>
-          {puffs.slice(0, 3).map(([cx, cy, r]) => (
-            <ellipse
-              key={`${cx}-${cy}`}
-              cx={cx - r * 0.2}
-              cy={cy - r * 0.45}
-              rx={r * 0.55}
-              ry={r * 0.28}
-            />
-          ))}
-        </g>
+      <g fill={`url(#${id}-puff)`}>
+        {puffs.map(([cx, cy, r]) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r * 1.12} />
+        ))}
+      </g>
+      <g fill={`url(#${id}-rim)`}>
+        {puffs.slice(0, 3).map(([cx, cy, r]) => (
+          <ellipse
+            key={`${cx}-${cy}`}
+            cx={cx - r * 0.2}
+            cy={cy - r * 0.42}
+            rx={r * 0.6}
+            ry={r * 0.32}
+          />
+        ))}
       </g>
     </svg>
   );
@@ -93,51 +92,43 @@ export function Cloud({
 export function Moon({ className }: IllustrationProps) {
   const id = useId().replace(/:/g, '');
   return (
-    <svg viewBox="0 0 160 160" className={className} aria-hidden="true">
-      <defs>
-        <radialGradient id={`${id}-halo`}>
-          <stop offset="0%" stopColor="#FFE9B8" stopOpacity={0.55} />
-          <stop offset="100%" stopColor="#FFE9B8" stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id={`${id}-body`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFF4D2" />
-          <stop offset="100%" stopColor="#F5C96E" />
-        </linearGradient>
-        <mask id={`${id}-crescent`}>
-          <rect width="160" height="160" fill="white" />
-          <circle cx="104" cy="62" r="44" fill="black" />
-        </mask>
-      </defs>
-      <circle
-        className="animate-glow"
-        style={{ transformOrigin: '80px 80px' }}
-        cx="80"
-        cy="80"
-        r="78"
-        fill={`url(#${id}-halo)`}
-      />
-      <g mask={`url(#${id}-crescent)`}>
-        <circle cx="80" cy="80" r="50" fill={`url(#${id}-body)`} />
-        <circle cx="56" cy="104" r="6" fill="#EDBB5E" opacity={0.45} />
-        <circle cx="46" cy="78" r="3.5" fill="#EDBB5E" opacity={0.45} />
-      </g>
-      {/* Sleepy face resting on the crescent */}
-      <path
-        d="M50 92 Q55 97 60 92"
-        stroke="#B9812C"
-        strokeWidth={2.4}
-        fill="none"
-        strokeLinecap="round"
-      />
-      <ellipse cx="50" cy="102" rx="5" ry="2.8" fill="#F29CA3" opacity={0.5} />
-      <path
-        d="M62 112 Q66 115 70 111"
-        stroke="#B9812C"
-        strokeWidth={2}
-        fill="none"
-        strokeLinecap="round"
-      />
-    </svg>
+    <div className={`relative aspect-square ${className ?? ''}`} aria-hidden="true">
+      {/* The halo pulses as an HTML layer so only opacity/transform are composited. */}
+      <div className="animate-glow absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(255,233,184,0.55),rgba(255,233,184,0)_70%)]" />
+      <svg viewBox="0 0 160 160" className="relative h-full w-full">
+        <defs>
+          <linearGradient id={`${id}-body`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFF4D2" />
+            <stop offset="100%" stopColor="#F5C96E" />
+          </linearGradient>
+          <mask id={`${id}-crescent`}>
+            <rect width="160" height="160" fill="white" />
+            <circle cx="104" cy="62" r="44" fill="black" />
+          </mask>
+        </defs>
+        <g mask={`url(#${id}-crescent)`}>
+          <circle cx="80" cy="80" r="50" fill={`url(#${id}-body)`} />
+          <circle cx="56" cy="104" r="6" fill="#EDBB5E" opacity={0.45} />
+          <circle cx="46" cy="78" r="3.5" fill="#EDBB5E" opacity={0.45} />
+        </g>
+        {/* Sleepy face resting on the crescent */}
+        <path
+          d="M50 92 Q55 97 60 92"
+          stroke="#B9812C"
+          strokeWidth={2.4}
+          fill="none"
+          strokeLinecap="round"
+        />
+        <ellipse cx="50" cy="102" rx="5" ry="2.8" fill="#F29CA3" opacity={0.5} />
+        <path
+          d="M62 112 Q66 115 70 111"
+          stroke="#B9812C"
+          strokeWidth={2}
+          fill="none"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
   );
 }
 

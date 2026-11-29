@@ -92,16 +92,22 @@ export async function solveLevel(
     await goToQuestion(page, levelId, wordId);
 
     if (hints) {
-      await page.getByRole('button', { name: 'Dica' }).click();
+      // Each request reveals one letter and closes the dialog; the first one also
+      // fills any special segment, so those cells need no request of their own.
+      const unresolved = word.cells.filter((key) => !filled.has(key));
+      const segment = new Set(level.words.get(wordId)!.autoRevealCells);
+      const requests = unresolved.filter((key) => !segment.has(key)).length;
       const dialog = page.getByRole('dialog', { name: 'Dica' });
-      await expect(dialog.getByText(level.words.get(wordId)!.question.hint)).toBeVisible();
-      const reveal = dialog.getByRole('button', { name: 'Revelar uma letra' });
-      while (await reveal.isVisible()) await reveal.click();
-      const isLast = wordId === level.wordIds.at(-1);
-      if (!isLast) {
-        await expect(dialog.getByText(/Palavra descoberta/)).toBeVisible();
-        await dialog.getByRole('button', { name: 'Fechar' }).click();
+      for (let i = 0; i < requests; i++) {
+        await page.getByRole('button', { name: 'Dica' }).click();
+        await expect(dialog.getByText(level.words.get(wordId)!.question.hint)).toBeVisible();
+        await dialog.getByRole('button', { name: 'Revelar uma letra' }).click();
         await expect(dialog).toBeHidden();
+      }
+      if (requests === 0 && unresolved.length > 0) {
+        // The segment alone completes the word: just opening the hint is enough.
+        await page.getByRole('button', { name: 'Dica' }).click();
+        await dialog.getByRole('button', { name: 'Fechar' }).click();
       }
     } else {
       const missing = word.cells

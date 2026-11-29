@@ -4,6 +4,8 @@ import { SkyBackground } from '@/components/layout/SkyBackground';
 import type { BabyGender } from '@/config/environment';
 import type { GameDefinition } from '@/domain/game/definition';
 import { CrosswordScreen } from '@/features/crossword/CrosswordScreen';
+import { MusicProvider } from '@/features/music/MusicProvider';
+import { MusicToggle } from '@/features/music/MusicToggle';
 import { LevelCompleteScreen } from '@/features/levels/LevelCompleteScreen';
 import { LevelSelectScreen } from '@/features/levels/LevelSelectScreen';
 import { JourneyScreen } from '@/features/progress/JourneyScreen';
@@ -26,7 +28,9 @@ export function App({ game, store, gender }: AppProps) {
   return (
     <MotionConfig reducedMotion="user">
       <GameProvider game={game} store={store}>
-        <Shell gender={gender} />
+        <MusicProvider>
+          <Shell gender={gender} />
+        </MusicProvider>
       </GameProvider>
     </MotionConfig>
   );
@@ -90,6 +94,13 @@ function Shell({ gender }: { gender: BabyGender }) {
           {screen}
         </div>
       </AnimatePresence>
+      {/* Header screens keep the top-left for the back button; the crossword screen
+          has the toggle in its header, clear of the question panel. */}
+      {route.name !== 'level' && (
+        <MusicToggle
+          floating={route.name === 'levels' || route.name === 'journey' ? 'bottom' : 'top'}
+        />
+      )}
     </div>
   );
 }

@@ -298,11 +298,6 @@
 
 /* ---------- Mascot rig ---------- */
 
-.mascot .m-breathe {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: m-breathe 3.8s ease-in-out infinite;
-}
 .mascot .m-head {
   transform-box: view-box;
   transform-origin: 100px 134px;
@@ -337,26 +332,7 @@
 .mascot .m-arm-r > g {
   animation: m-wave-r var(--wave-duration) ease-in-out infinite alternate;
 }
-.mascot .m-star-glow {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: glow-pulse 2.6s ease-in-out infinite;
-}
-.mascot .m-antenna {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: glow-pulse 3.2s ease-in-out infinite;
-}
 
-@keyframes m-breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.012, 1.028);
-  }
-}
 @keyframes m-head {
   0%,
   100% {
@@ -393,6 +369,35 @@
   }
 }
 
+.mascot-still * {
+  animation: none !important;
+}
+
+/* Looping layers get their own compositor layer so moving them never repaints. */
+.animate-float,
+.animate-float-soft,
+.animate-drift,
+.animate-rocket,
+.animate-swing,
+.animate-glow,
+.animate-confetti {
+  will-change: transform;
+}
+
+@keyframes confetti-fall {
+  from {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--confetti-drift), 110vh, 0) rotate(var(--confetti-spin));
+  }
+}
+
+.animate-confetti {
+  animation: confetti-fall var(--confetti-duration) cubic-bezier(0.25, 0.1, 0.4, 1)
+    var(--confetti-delay) both;
+}
+
 /* Pause ambient loops while the tab is hidden. */
 html[data-page-hidden] *,
 html[data-page-hidden] *::before,
@@ -409,7 +414,8 @@ html[data-page-hidden] *::after {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-rise {
+  .animate-rise,
+  .animate-confetti {
     display: none;
   }
 }

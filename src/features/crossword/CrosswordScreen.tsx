@@ -10,12 +10,13 @@ import type { LevelId } from '@/domain/game/content';
 import { getLevel } from '@/domain/game/definition';
 import { canRevealMore, wordStatus, type LevelProgress } from '@/domain/game/progress';
 import { HintDialog } from '@/features/hints/HintDialog';
+import { MusicToggle } from '@/features/music/MusicToggle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { CrosswordBoard } from './CrosswordBoard';
 import { QuestionPanel } from './QuestionPanel';
 import { useCrosswordController } from './useCrosswordController';
 
-const LEVEL_COMPLETE_DELAY = 1600;
+const LEVEL_COMPLETE_DELAY = 1100;
 
 export function CrosswordScreen({ levelId, navigate }: { levelId: LevelId; navigate: Navigate }) {
   const { game, progress, updateLevel, setCurrentLevel } = useGame();
@@ -111,13 +112,17 @@ export function CrosswordScreen({ levelId, navigate }: { levelId: LevelId; navig
         onBack={() => navigate({ name: 'levels' })}
         backLabel="Voltar para os níveis"
         trailing={
-          <div
-            className={`w-12 sm:w-14 ${toast || completing ? 'animate-hop' : 'animate-float-soft'}`}
-          >
-            <Mascot
-              pose={completing ? 'levelComplete' : toast ? 'cheer' : 'idle'}
-              className="w-full"
-            />
+          <div className="flex items-center gap-2">
+            <MusicToggle />
+            <div
+              className={`w-12 sm:w-14 ${toast || completing ? 'animate-hop' : 'animate-float-soft'}`}
+            >
+              <Mascot
+                pose={completing ? 'levelComplete' : toast ? 'cheer' : 'idle'}
+                still={!toast && !completing}
+                className="w-full"
+              />
+            </div>
           </div>
         }
       />
@@ -200,8 +205,13 @@ export function CrosswordScreen({ levelId, navigate }: { levelId: LevelId; navig
         answer={hintWord?.answer ?? ''}
         canRevealMore={hintWordId ? canRevealMore(level, levelProgress, hintWordId) : false}
         revealedSegments={Boolean(hintWord?.autoRevealSegments?.length)}
-        onReveal={() => hintWordId && controller.revealLetter(hintWordId)}
+        onReveal={() => {
+          // One letter per request: close so the player sees it land on the board.
+          if (hintWordId) controller.revealLetter(hintWordId);
+          setHintWordId(null);
+        }}
         onClose={() => setHintWordId(null)}
+        returnFocusRef={coarsePointer ? undefined : inputRef}
       />
     </Screen>
   );

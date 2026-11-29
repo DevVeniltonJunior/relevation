@@ -57,7 +57,7 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
         style={{ background: theme.sky }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 2.4, ease: 'easeInOut' }}
+        transition={{ duration: 1.6, ease: 'easeInOut' }}
         aria-hidden="true"
       >
         {SPARKLES.map((sparkle) => (
@@ -73,7 +73,7 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
               } as CSSProperties
             }
           >
-            <Sparkle className="h-5 w-5 drop-shadow-[0_0_6px_rgba(255,213,128,0.9)]" />
+            <Sparkle className="h-5 w-5" />
           </span>
         ))}
         <div
@@ -96,7 +96,7 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
         </div>
       </motion.div>
 
-      <Confetti colors={theme.confetti} count={64} delay={0.9} />
+      <Confetti colors={theme.confetti} count={48} delay={0.6} />
 
       <Screen className="items-center overflow-y-auto px-5 pt-[max(2rem,7vh)] pb-8 text-center">
         <div className="relative flex w-full max-w-lg flex-col items-center">
@@ -104,10 +104,10 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
             className="relative w-52 sm:w-64"
             initial={{ opacity: 0, y: 40, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 120, damping: 13, delay: 1.3 }}
+            transition={{ type: 'spring', stiffness: 140, damping: 13, delay: 0.8 }}
           >
             <div className="absolute inset-6 rounded-full bg-white/40 blur-3xl" />
-            <StarBurst count={14} radius={170} delay={1.5} />
+            <StarBurst count={14} radius={170} delay={0.9} />
             <div className="animate-float">
               <Mascot
                 pose="reveal"
@@ -125,7 +125,7 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
             }}
             initial={{ opacity: 0, scale: 0.6 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 160, damping: 12, delay: 0.6 }}
+            transition={{ type: 'spring', stiffness: 180, damping: 12, delay: 0.35 }}
           >
             {theme.message}
           </motion.h1>
@@ -134,7 +134,7 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
             className="mt-2 flex gap-3"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 1.8 }}
+            transition={{ delay: 1.2 }}
             aria-hidden="true"
           >
             {[0, 1, 2].map((index) => (
@@ -158,7 +158,7 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
             className="mt-10 flex w-full flex-col items-center gap-3"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 3, duration: 0.6 }}
+            transition={{ delay: 1.8, duration: 0.4 }}
           >
             <Button size="lg" className="w-full max-w-xs" onClick={onJourney}>
               Ver nossa jornada

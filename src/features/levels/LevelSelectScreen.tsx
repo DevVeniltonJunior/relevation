@@ -61,7 +61,7 @@ export function LevelSelectScreen({ navigate, justUnlocked, notice }: LevelSelec
         }
       />
 
-      <div className="flex-1 overflow-y-auto px-4 pt-3 pb-8 sm:px-8">
+      <div className="flex-1 overflow-y-auto px-4 pt-3 pb-20 sm:px-8">
         <p className="mx-auto max-w-xl text-center text-base font-semibold text-lavender-100 sm:text-lg">
           Escolham um nível e descubram cada palavra da nossa história.
         </p>
@@ -96,7 +96,7 @@ export function LevelSelectScreen({ navigate, justUnlocked, notice }: LevelSelec
                 key={level.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.08 * index, ease: [0.33, 1, 0.68, 1] }}
+                transition={{ duration: 0.35, delay: 0.05 * index, ease: [0.33, 1, 0.68, 1] }}
               >
                 <button
                   type="button"
@@ -158,7 +158,7 @@ export function LevelSelectScreen({ navigate, justUnlocked, notice }: LevelSelec
                       className="absolute -top-3 -right-2 w-10"
                       initial={{ scale: 0, rotate: -40 }}
                       animate={{ scale: 1, rotate: 0 }}
-                      transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.4 }}
+                      transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.25 }}
                     >
                       <StarShape className="w-full" glow />
                     </motion.span>
@@ -174,7 +174,7 @@ export function LevelSelectScreen({ navigate, justUnlocked, notice }: LevelSelec
             className="mt-8 flex justify-center"
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.4 }}
+            transition={{ delay: 0.2 }}
           >
             <Button size="lg" onClick={() => navigate({ name: 'finale' })}>
               Descobrir o grande segredo
