@@ -1,4 +1,4 @@
-import { parseBabyGender } from './environment';
+import { BABY_NAMES, parseBabyGender } from './environment';
 
 describe('parseBabyGender', () => {
   it('accepts the supported values', () => {
@@ -18,4 +18,10 @@ describe('parseBabyGender', () => {
       expect(parseBabyGender(value)).toBe('unknown');
     },
   );
+});
+
+describe('BABY_NAMES', () => {
+  it('names the baby for each revealed gender only', () => {
+    expect(BABY_NAMES).toEqual({ boy: 'Eduardo', girl: 'Isabela' });
+  });
 });

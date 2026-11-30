@@ -5,9 +5,23 @@ import { Mascot } from '@/components/illustrations/Mascot';
 import { Cloud, Sparkle, StarShape } from '@/components/illustrations/Scenery';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
-import type { BabyGender } from '@/config/environment';
+import { BABY_NAMES, type RevealedGender } from '@/config/environment';
+import { BabyName } from './BabyName';
 
-type RevealedGender = Exclude<BabyGender, 'unknown'>;
+export const REVEAL_MESSAGE = 'Nosso pequeno universo ganhou uma nova estrela!';
+
+/**
+ * Seconds after the golden burst, in story order: the gender colours fill
+ * the sky, then the announcement, the name, the celebrating bear, the
+ * message, and finally the buttons while the ambient loops keep going.
+ */
+export const REVEAL_TIMELINE = {
+  announcement: 0.5,
+  name: 1.2,
+  mascot: 2.1,
+  message: 2.9,
+  actions: 3.5,
+} as const;
 
 const THEMES: Record<
   RevealedGender,
@@ -96,18 +110,43 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
         </div>
       </motion.div>
 
-      <Confetti colors={theme.confetti} count={48} delay={0.6} />
+      <Confetti colors={theme.confetti} count={48} delay={REVEAL_TIMELINE.mascot} />
 
-      <Screen className="items-center overflow-y-auto px-5 pt-[max(2rem,7vh)] pb-8 text-center">
+      <Screen className="items-center overflow-y-auto px-5 pt-[max(1.5rem,5vh)] pb-8 text-center">
         <div className="relative flex w-full max-w-lg flex-col items-center">
+          <motion.h1
+            className="font-display text-[clamp(2rem,10vw,3.6rem)] leading-tight whitespace-nowrap"
+            style={{
+              color: theme.text,
+              textShadow: '0 0 22px rgba(255,255,255,0.95), 0 2px 0 rgba(255,255,255,0.8)',
+            }}
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{
+              type: 'spring',
+              stiffness: 160,
+              damping: 14,
+              delay: REVEAL_TIMELINE.announcement,
+            }}
+          >
+            {theme.message}
+          </motion.h1>
+
+          <BabyName name={BABY_NAMES[gender]} color={theme.text} delay={REVEAL_TIMELINE.name} />
+
           <motion.div
-            className="relative w-52 sm:w-64"
-            initial={{ opacity: 0, y: 40, scale: 0.8 }}
+            className="relative mt-1 w-36 sm:w-44 compact:w-28"
+            initial={{ opacity: 0, y: 36, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 140, damping: 13, delay: 0.8 }}
+            transition={{
+              type: 'spring',
+              stiffness: 140,
+              damping: 13,
+              delay: REVEAL_TIMELINE.mascot,
+            }}
           >
             <div className="absolute inset-6 rounded-full bg-white/40 blur-3xl" />
-            <StarBurst count={14} radius={170} delay={0.9} />
+            <StarBurst count={14} radius={150} delay={REVEAL_TIMELINE.mascot + 0.1} />
             <div className="animate-float">
               <Mascot
                 pose="reveal"
@@ -117,30 +156,27 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
             </div>
           </motion.div>
 
-          <motion.h1
-            className="mt-2 font-display text-[clamp(2.3rem,12vw,4.75rem)] leading-tight whitespace-nowrap"
-            style={{
-              color: theme.text,
-              textShadow: '0 0 22px rgba(255,255,255,0.95), 0 2px 0 rgba(255,255,255,0.8)',
-            }}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 180, damping: 12, delay: 0.35 }}
+          <motion.p
+            className="mt-3 max-w-xs text-xl leading-snug font-extrabold sm:max-w-sm sm:text-2xl"
+            style={{ color: theme.text, textShadow: '0 1px 12px rgba(255,255,255,0.85)' }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: REVEAL_TIMELINE.message, duration: 0.6, ease: 'easeOut' }}
           >
-            {theme.message}
-          </motion.h1>
+            {REVEAL_MESSAGE}
+          </motion.p>
 
           <motion.div
-            className="mt-2 flex gap-3"
+            className="mt-3 flex gap-3"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 1.2 }}
+            transition={{ delay: REVEAL_TIMELINE.message + 0.3 }}
             aria-hidden="true"
           >
             {[0, 1, 2].map((index) => (
               <motion.span
                 key={index}
-                className="w-8"
+                className="w-7"
                 animate={{ y: [0, -6, 0] }}
                 transition={{
                   duration: 2.4,
@@ -155,10 +191,10 @@ export function RevealCelebration({ gender, onReplay, onJourney, onHome }: Revea
           </motion.div>
 
           <motion.div
-            className="mt-10 flex w-full flex-col items-center gap-3"
+            className="mt-6 flex w-full flex-col items-center gap-3 compact:mt-4"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.8, duration: 0.4 }}
+            transition={{ delay: REVEAL_TIMELINE.actions, duration: 0.4 }}
           >
             <Button size="lg" className="w-full max-w-xs" onClick={onJourney}>
               Ver nossa jornada

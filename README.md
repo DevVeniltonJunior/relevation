@@ -209,12 +209,18 @@ The reveal is driven only by `VITE_BABY_GENDER`:
 | Value               | Behavior                                                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `unknown` (default) | The game is fully playable. The final screen says _"O grande segredo ainda está guardado!"_ instead of starting the countdown. |
-| `boy`               | Countdown, then _"É um menino!"_ with the blue celebration.                                                                    |
-| `girl`              | Countdown, then _"É uma menina!"_ with the pink celebration.                                                                   |
+| `boy`               | Countdown, then _"É um menino!"_, the name **Eduardo** and the blue celebration.                                               |
+| `girl`              | Countdown, then _"É uma menina!"_, the name **Isabela** and the pink celebration.                                              |
 
 Anything else, including a missing value, a typo or a different case like `menino`, is treated as
 `unknown`. Surrounding whitespace and capital letters (`" Boy "`) are tolerated. A gender is never
 chosen at random.
+
+The baby's name is derived from the gender ([`src/config/environment.ts`](src/config/environment.ts));
+there is no separate variable for it. With `unknown` (or an invalid value) no name is shown. After
+the countdown and golden burst, the sky takes the gender colors and the reveal unfolds in order:
+the announcement, the name (fading and growing in, with a golden swash and golden specks), the
+celebrating bear with confetti and stars, then _"Nosso pequeno universo ganhou uma nova estrela!"_.
 
 Players who finished the game while the gender was `unknown` keep their progress. After a redeploy
 with `boy` or `girl`, the **Descobrir o grande segredo** button on the level list leads straight to
@@ -263,10 +269,10 @@ path.
 
 ## Testing
 
-| Suite       | Location            | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | `src/**/*.test.ts`  | normalization (accents, digits), layout validation and intersections, word/level completion, unlocking, overall progress, cell navigation, hint progression and special segments, environment parsing, persistence round-trips and corrupted data, board cell sizing and active-word scrolling, hidden-input interpretation, on-screen keyboard detection                                                                                                                                      |
-| Integration | `src/**/*.test.tsx` | cell selection and direction toggling, typing answers, shared intersection updates, correct and incorrect feedback, typing through protected, hint-revealed and numeric letters, Backspace and arrows over protected cells, virtual keyboard input without duplicates, hint dialog and letter reveals, special hints, level completion and navigation, reviewing completed levels, restoring progress, restart confirmation, route guards, finale variants, visual viewport and keyboard state |
+| Suite       | Location            | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `src/**/*.test.ts`  | normalization (accents, digits), layout validation and intersections, word/level completion, unlocking, overall progress, cell navigation, hint progression and special segments, environment parsing, persistence round-trips and corrupted data, board cell sizing and active-word scrolling, hidden-input interpretation, on-screen keyboard detection                                                                                                                                                                                                                              |
+| Integration | `src/**/*.test.tsx` | cell selection and direction toggling, typing answers, shared intersection updates, correct and incorrect feedback, typing through protected, hint-revealed and numeric letters, Backspace and arrows over protected cells, virtual keyboard input without duplicates, hint dialog and letter reveals, special hints, level completion and navigation, reviewing completed levels, restoring progress, restart confirmation, route guards, finale variants, visual viewport and keyboard state, baby name reveal and leak checks, music autoplay, gesture retries, continuity and mute |
 
 There is no end-to-end suite. This is a small, temporary project, so browser automation was removed
 to keep dependencies and CI time down. Real-device behavior is checked by hand instead; see
@@ -285,7 +291,9 @@ phones before sharing a new version, prioritizing Samsung Internet on Android:
 - typing long horizontal and vertical answers, intersections, repeated letters, `1998` after the
   first hint, Backspace, and Samsung Keyboard / Gboard / iOS keyboards (no duplicated letters);
 - rotation, small and large phones, and system dark mode (colors unchanged, see below);
-- level completion, the countdown and the reveal.
+- level completion, the countdown and the reveal (with the configured name);
+- music: it starts on the first tap (or right away if the browser allows), keeps playing across
+  screens and levels, stays off after muting and reloading, and comes back after switching apps.
 
 The screenshots in `docs/screenshots/` were captured before the end-to-end suite was removed and
 are now updated by hand.
@@ -317,10 +325,13 @@ configuring and redeploying simple.
 
 Within that limit, the app avoids revealing it by accident:
 
-- no console logs, page title, meta tags, Open Graph or social preview mention it;
+- no console logs, page title, meta tags, Open Graph or social preview mention it or the baby's
+  name;
 - nothing before the reveal (DOM, styles, colors, illustrations) depends on it, and the reveal
   screen mounts only after the countdown;
-- it is never written to `localStorage`;
+- neither it nor the name is ever written to `localStorage`;
+- both names ship in the bundle, like both announcements, so the bundle text alone does not tell
+  which one is used (the embedded `VITE_BABY_GENDER` value does);
 - the page sends `noindex, nofollow` to search engines.
 
 If real secrecy matters, keep the variable as `unknown` until the moment you want to reveal, then
@@ -330,9 +341,23 @@ run the deploy workflow.
 
 An original music-box lullaby (a 16-bar waltz in F major) plays in a loop. It is synthesized live
 with the Web Audio API ([`src/features/music/`](src/features/music/)), so there are no audio files
-or licenses. Browsers only allow sound after an interaction, so it starts on the first tap or key
-press. The round music-note button turns it on or off, and the choice is remembered in this
-browser. Playback pauses while the tab is hidden. On iPhones, the silent switch also mutes it.
+or licenses.
+
+- **Start.** It tries to play as soon as the site opens. Most phones block sound until the player
+  interacts, so it then starts on the first tap, click or key press anywhere, and the
+  **Começar / Continuar nossa aventura** button always starts it. Every gesture retries until the
+  audio is actually running, so a refused attempt is never final. The site never tries to bypass
+  autoplay rules.
+- **Continuity.** A single player lives above the router, so changing screens or levels never
+  restarts or duplicates it. The song loops seamlessly; muting fades out and suspends the same
+  player, and unmuting continues where it stopped.
+- **The button shows what is heard:** a note (_Desligar música_) while playing; a softly pulsing
+  note (_Tocar música_) while the browser still holds the music back, where a tap starts it; a
+  crossed-out note (_Ligar música_) when muted.
+- **Mute is remembered** in this browser (`localStorage` key `nossa-aventura:musica`). A muted player
+  never hears music again until they turn it back on, not even after reloading.
+- Playback pauses while the tab is hidden and resumes when it returns (on iPhones, after the next
+  tap if iOS interrupted the audio). On iPhones, the silent switch also mutes Web Audio.
 
 ## Accessibility and motion
 
@@ -363,17 +388,36 @@ browser. Playback pauses while the tab is hidden. On iPhones, the silent switch 
 
 ## Colors and dark mode
 
-The palette is fixed: there is no separate dark theme. The page declares
-`<meta name="color-scheme" content="only light">` and `color-scheme: only light` on `html`, the
-standard opt-out from browser auto-darkening:
+The palette is fixed: there is no separate dark theme, and the colors are already a dark night
+sky. The page declares that it **supports** dark mode, with
+`<meta name="color-scheme" content="light dark">` and `color-scheme: light dark` on `html`, and
+has no `prefers-color-scheme` rules, so it looks the same either way. Browsers that would
+auto-darken a page skip pages that declare dark support:
 
-- **Chrome on Android** (forced dark for web contents): respected. Verified in desktop Chromium with
-  forced dark enabled; not yet checked on a real Android phone.
-- **Samsung Internet**, whose dark mode follows the system dark theme by default: not verified on a
-  device. Samsung documents `color-scheme` support only alongside a Labs option, and its developer
-  relations team has stated that sites cannot fully bypass its dark mode, so cells and cards may
-  still be darkened. If that happens, the fix is on the player's side: turn off dark mode for
-  websites in Samsung Internet's settings, or enable _Labs → Use website dark theme_.
+- **Chrome** (Android's _Dark theme for websites_, and forced dark): skipped. In desktop Chromium with
+  forced dark, screens rendered identically to light mode, as with the earlier `only light`.
+- **Samsung Internet** in its adaptive mode (_Labs → Use website dark theme_ in some versions, the
+  _Adaptive Force Dark_ flag in others): Samsung only spares pages that declare a dark scheme. The
+  earlier `only light` declared none, which is why it could not help there.
+- **Samsung Internet with its default dark mode** ignores every page declaration: there is no
+  documented way for a site to opt out. If cells and cards still look darkened, that is the cause.
+  Players can turn off _Settings → Webpage view and scrolling → Dark mode → Force dark mode for web
+  content_ (wording varies by version) or open the link in Chrome.
+
+Do not set `color-scheme` to `light` on any element below `html`: Chromium then auto-darkens that
+element again.
+
+### Checking on a Samsung phone
+
+With the system theme set to **Dark**:
+
+1. Open the site in **Samsung Internet** and note its version (_Settings → About Samsung Internet_).
+2. Open level 1. The cells should be cream (`#FFF4E4`) with dark purple letters, and the question
+   card cream; the night-sky background is dark either way.
+3. If they look grey or brown, enable _Labs → Use website dark theme_ if offered, reload and check
+   again; then note which setting made the difference.
+4. Repeat in **Chrome** on the same phone, with _Settings → Theme → Dark_ and _Dark theme for
+   websites_ turned on.
 
 ## Asset credits and licenses
 

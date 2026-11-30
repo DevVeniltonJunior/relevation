@@ -7,8 +7,13 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#292653" />
-    <!-- The palette is fixed; "only" asks browsers not to auto-darken it (see README). -->
-    <meta name="color-scheme" content="only light" />
+    <!--
+      The palette is already dark and never changes. Declaring "light dark" tells browsers the
+      page handles a dark system theme itself, which is what stops Chrome's Auto Dark Theme and
+      Samsung Internet's adaptive dark mode from repainting it ("only light" does not satisfy
+      Samsung). See "Colors and dark mode" in the README.
+    -->
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
       content="Uma aventura de palavras cruzadas para descobrirmos juntos o grande segredo."

@@ -6,6 +6,7 @@ import { Mascot } from '@/components/illustrations/Mascot';
 import { Ribbon } from '@/components/illustrations/Scenery';
 import { Screen } from '@/components/layout/Screen';
 import { Button } from '@/components/ui/Button';
+import { useMusic } from '@/features/music/music-context';
 import { RestartAdventure } from '@/features/progress/RestartDialog';
 
 const rise = (delay: number) => ({
@@ -16,6 +17,7 @@ const rise = (delay: number) => ({
 
 export function WelcomeScreen({ navigate }: { navigate: Navigate }) {
   const { hasProgress } = useGame();
+  const { unlock } = useMusic();
 
   return (
     <Screen className="items-center overflow-y-auto px-5 pt-[max(2rem,6vh)] pb-6 text-center">
@@ -58,7 +60,11 @@ export function WelcomeScreen({ navigate }: { navigate: Navigate }) {
           <Button
             size="lg"
             className="w-full max-w-xs"
-            onClick={() => navigate({ name: 'levels' })}
+            onClick={() => {
+              // A click always counts as a gesture, so this reliably starts blocked music.
+              unlock();
+              navigate({ name: 'levels' });
+            }}
           >
             {hasProgress ? 'Continuar nossa aventura' : 'Começar nossa aventura'}
           </Button>
