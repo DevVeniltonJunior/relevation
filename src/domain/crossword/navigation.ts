@@ -1,43 +1,26 @@
 import { cellKey } from './board';
 import type { Board, BoardWord, CellKey, Direction } from './types';
 
-/** Next editable cell after `key` within the word, or `key` itself at the end. */
-export function nextCellInWord(
-  word: BoardWord,
-  key: CellKey,
-  locked: ReadonlySet<CellKey>,
-): CellKey {
+/*
+ * The cursor visits every position of a word, protected or not, so each
+ * character a player types lines up with exactly one position of the answer.
+ */
+
+/** Next cell after `key` within the word, or `key` itself at the end. */
+export function nextCellInWord(word: BoardWord, key: CellKey): CellKey {
   const index = word.cells.indexOf(key);
-  for (let i = index + 1; i < word.cells.length; i++) {
-    if (!locked.has(word.cells[i]!)) return word.cells[i]!;
-  }
-  return key;
+  return word.cells[index + 1] ?? key;
 }
 
-/** Previous editable cell before `key` within the word, or null at the start. */
-export function previousCellInWord(
-  word: BoardWord,
-  key: CellKey,
-  locked: ReadonlySet<CellKey>,
-): CellKey | null {
+/** Previous cell before `key` within the word, or null at the start. */
+export function previousCellInWord(word: BoardWord, key: CellKey): CellKey | null {
   const index = word.cells.indexOf(key);
-  for (let i = index - 1; i >= 0; i--) {
-    if (!locked.has(word.cells[i]!)) return word.cells[i]!;
-  }
-  return null;
+  return index > 0 ? word.cells[index - 1]! : null;
 }
 
-/** Where the cursor lands when a word is selected: first empty editable cell. */
-export function entryCell(
-  word: BoardWord,
-  entries: Partial<Record<CellKey, string>>,
-  locked: ReadonlySet<CellKey>,
-): CellKey {
-  return (
-    word.cells.find((key) => !locked.has(key) && !entries[key]) ??
-    word.cells.find((key) => !locked.has(key)) ??
-    word.cells[0]!
-  );
+/** Whether `key` is the last position of the word. */
+export function isLastCellOfWord(word: BoardWord, key: CellKey): boolean {
+  return word.cells.at(-1) === key;
 }
 
 /** Closest letter cell from `key` in a grid direction, skipping empty squares. */

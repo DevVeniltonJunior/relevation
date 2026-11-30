@@ -198,13 +198,9 @@ describe('level progression', () => {
       progress.levels[1] = solveWord(1, id, progress.levels[1]);
     progress.levels[1].selectedWordId = 'papai-10';
     const { user, container } = renderApp({ hash: '#/nivel/1', progress });
-    const last = level1.board.wordsById.get('papai-10')!;
-    const missing = last.cells
-      .filter((key) => !progress.levels[1].entries[key])
-      .map((key) => level1.board.cells.get(key)!.solution)
-      .join('');
+    // The whole answer is typed, including letters already shared with solved words.
     crosswordInput().focus();
-    await user.keyboard(missing);
+    await user.keyboard('CIVICTYPER1998');
     expect(wordOnBoard(container, 1, 'papai-10')).toBe('CIVICTYPER1998');
 
     expect(

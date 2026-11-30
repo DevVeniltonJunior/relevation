@@ -11,7 +11,7 @@ import { LevelSelectScreen } from '@/features/levels/LevelSelectScreen';
 import { JourneyScreen } from '@/features/progress/JourneyScreen';
 import { FinaleScreen } from '@/features/reveal/FinaleScreen';
 import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
-import { usePauseWhenHidden, useVisualViewportHeight } from '@/hooks/useViewport';
+import { usePauseWhenHidden, useVisualViewport } from '@/hooks/useViewport';
 import type { ProgressStore } from '@/lib/storage/persistence';
 import { useGame } from './game-context';
 import { GameProvider } from './GameProvider';
@@ -45,7 +45,7 @@ function Shell({ gender }: { gender: BabyGender }) {
   const [requested, navigate] = useHashRoute();
   const [skyIntensity, setSkyIntensity] = useState(0);
   const route = guardRoute(requested, game, progress);
-  useVisualViewportHeight();
+  useVisualViewport();
   usePauseWhenHidden();
 
   // Keep the address bar in sync when a guard redirected the player.

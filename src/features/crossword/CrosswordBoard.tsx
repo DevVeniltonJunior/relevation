@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -9,13 +10,9 @@ import {
 } from 'react';
 import { StarShape } from '@/components/illustrations/Scenery';
 import type { Board, BoardWord, CellKey } from '@/domain/crossword/types';
+import { CELL_GAP as GAP, cellSizeFor, revealOffset } from './board-geometry';
+import { INPUT_SENTINEL, interpretInput, isDuplicateDelete } from './keyboard-input';
 import type { Cursor, Feedback } from './useCrosswordController';
-
-const GAP = 2;
-const MIN_CELL = 28;
-const MAX_CELL = 46;
-/** Mobile keyboards cannot report deletions on an empty field, so the input always holds this. */
-export const INPUT_SENTINEL = '​';
 
 interface CrosswordBoardProps {
   board: Board;
@@ -33,18 +30,36 @@ interface CrosswordBoardProps {
   onDelete: () => void;
 }
 
-function useCellSize(container: RefObject<HTMLDivElement | null>, board: Board): number {
+/**
+ * Sizes cells to the scroll container and calls `onResize` whenever the
+ * container changes size, e.g. when an on-screen keyboard opens or closes.
+ */
+function useCellSize(
+  container: RefObject<HTMLDivElement | null>,
+  board: Board,
+  onResize: () => void,
+): number {
   const [size, setSize] = useState(38);
+  const onResizeRef = useRef(onResize);
+  useLayoutEffect(() => {
+    onResizeRef.current = onResize;
+  });
   useLayoutEffect(() => {
     const element = container.current;
     if (!element) return;
     const measure = () => {
-      const width = element.clientWidth - 12;
-      const height = element.clientHeight - 12;
-      const fitWidth = (width - GAP * (board.cols - 1)) / board.cols;
-      const fitHeight = (height - GAP * (board.rows - 1)) / board.rows;
-      // Never shrink below a readable size; the container scrolls instead.
-      setSize(Math.floor(Math.max(MIN_CELL, Math.min(MAX_CELL, Math.min(fitWidth, fitHeight)))));
+      // clientWidth/clientHeight include the container padding, which cells cannot use.
+      const padding = parseFloat(getComputedStyle(element).paddingLeft) || 0;
+      setSize(
+        cellSizeFor(
+          {
+            width: element.clientWidth - 2 * padding,
+            height: element.clientHeight - 2 * padding,
+          },
+          board,
+        ),
+      );
+      onResizeRef.current();
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -72,8 +87,62 @@ export function CrosswordBoard({
 }: CrosswordBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const cellRefs = useRef(new Map<CellKey, HTMLDivElement>());
-  const size = useCellSize(scrollRef, board);
+  const cursorRef = useRef({ cell: cursor.cell, word: activeWord });
+  useLayoutEffect(() => {
+    cursorRef.current = { cell: cursor.cell, word: activeWord };
+  });
+
+  /** Scrolls the board only as far as needed to show the active word or cell. */
+  const revealActive = useCallback((smooth: boolean) => {
+    const container = scrollRef.current;
+    const { cell, word } = cursorRef.current;
+    const active = cellRefs.current.get(cell);
+    const first = cellRefs.current.get(word.cells[0]!);
+    const last = cellRefs.current.get(word.cells.at(-1)!);
+    if (!container || !active || !first || !last) return;
+    const box = container.getBoundingClientRect();
+    // Positions in the container's scrollable content, independent of the current scroll.
+    const extent = (element: HTMLElement, axis: 'x' | 'y') => {
+      const rect = element.getBoundingClientRect();
+      const offset = axis === 'x' ? container.scrollLeft - box.left : container.scrollTop - box.top;
+      return axis === 'x'
+        ? { start: rect.left + offset, end: rect.right + offset }
+        : { start: rect.top + offset, end: rect.bottom + offset };
+    };
+    const along = (axis: 'x' | 'y') => {
+      const a = extent(first, axis);
+      const b = extent(last, axis);
+      return { start: Math.min(a.start, b.start), end: Math.max(a.end, b.end) };
+    };
+    const margin = active.offsetWidth * 0.6;
+    const left = revealOffset(
+      container.scrollLeft,
+      container.clientWidth,
+      along('x'),
+      extent(active, 'x'),
+      margin,
+    );
+    const top = revealOffset(
+      container.scrollTop,
+      container.clientHeight,
+      along('y'),
+      extent(active, 'y'),
+      margin,
+    );
+    if (left === container.scrollLeft && top === container.scrollTop) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    container.scrollTo?.({ left, top, behavior: smooth && !reduced ? 'smooth' : 'auto' });
+  }, []);
+
+  // A resize (keyboard opening, rotation) waits a frame so the new layout is in place.
+  const revealFrame = useRef(0);
+  const size = useCellSize(scrollRef, board, () => {
+    cancelAnimationFrame(revealFrame.current);
+    revealFrame.current = requestAnimationFrame(() => revealActive(false));
+  });
+  useEffect(() => () => cancelAnimationFrame(revealFrame.current), []);
   const [focused, setFocused] = useState(false);
+  const lastHandledDelete = useRef(-Infinity);
 
   const activeCells = new Set(activeWord.cells);
   const solvedCells = new Set<CellKey>();
@@ -90,16 +159,8 @@ export function CrosswordBoard({
   const shaking = feedback?.kind === 'incorrect' ? board.wordsById.get(feedback.wordId) : undefined;
   const shakingCells = new Set(shaking?.cells);
 
-  // Keep the active cell visible, including when a mobile keyboard shrinks the viewport.
-  useEffect(() => {
-    const element = cellRefs.current.get(cursor.cell);
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    element?.scrollIntoView?.({
-      block: 'nearest',
-      inline: 'nearest',
-      behavior: reduced ? 'auto' : 'smooth',
-    });
-  }, [cursor.cell, size]);
+  // Follow the cursor inside the board without ever scrolling the page itself.
+  useEffect(() => revealActive(true), [cursor.cell, activeWord.id, size, revealActive]);
 
   const active = board.cells.get(cursor.cell)!;
   const step = size + GAP;
@@ -107,7 +168,7 @@ export function CrosswordBoard({
   return (
     <div
       ref={scrollRef}
-      className={`no-scrollbar relative flex min-h-0 flex-1 overflow-auto overscroll-contain rounded-[1.75rem] bg-celestial-950/75 p-1.5 transition-shadow ${focused ? 'ring-2 ring-star/70' : 'ring-1 ring-lavender-300/25'}`}
+      className={`no-scrollbar relative flex min-h-0 flex-1 overflow-auto overscroll-contain rounded-[1.25rem] bg-celestial-950/75 p-1 transition-shadow sm:rounded-[1.75rem] sm:p-1.5 ${focused ? 'ring-2 ring-star/70' : 'ring-1 ring-lavender-300/25'}`}
     >
       <div
         role="group"
@@ -144,6 +205,7 @@ export function CrosswordBoard({
               data-cell={cell.key}
               data-state={isSolved ? 'solved' : isWrong ? 'incorrect' : undefined}
               data-revealed={isRevealed || undefined}
+              data-active={isActive || undefined}
               aria-hidden="true"
               // Prevent the pointer from stealing focus so the mobile keyboard stays open.
               onPointerDown={(event) => event.preventDefault()}
@@ -219,16 +281,21 @@ export function CrosswordBoard({
           onBlur={() => setFocused(false)}
           onKeyDown={(event) => {
             if (event.metaKey || event.ctrlKey || event.altKey) return;
-            if (onKey(event.key)) event.preventDefault();
+            if (!onKey(event.key)) return;
+            event.preventDefault();
+            if (event.key === 'Backspace' || event.key === 'Delete')
+              lastHandledDelete.current = performance.now();
           }}
           onChange={(event) => {
-            const value = event.target.value;
-            if (!value.includes(INPUT_SENTINEL) || value.length < INPUT_SENTINEL.length) {
-              onDelete();
-              return;
+            // Characters only arrive here, never on keydown, so each is processed once.
+            const action = interpretInput(event.target.value);
+            if (action?.kind === 'type') onType(action.character);
+            else if (action?.kind === 'delete') {
+              // Suppress at most one browser deletion per handled Backspace.
+              if (isDuplicateDelete(performance.now(), lastHandledDelete.current))
+                lastHandledDelete.current = -Infinity;
+              else onDelete();
             }
-            const typed = value.replace(INPUT_SENTINEL, '');
-            if (typed) onType(typed.slice(-1));
           }}
           className="pointer-events-none absolute z-20 border-0 bg-transparent p-0 text-transparent caret-transparent opacity-0 outline-none"
           style={{

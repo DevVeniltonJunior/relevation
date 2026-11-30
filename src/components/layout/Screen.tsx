@@ -16,6 +16,31 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
   );
 }
 
+/** Round back button shared by the screen headers. */
+export function BackButton({ onBack, label }: { onBack: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label={label}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-cream ring-1 ring-lavender-300/40 transition hover:bg-white/20 active:scale-95"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="h-6 w-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 5 L8 12 L15 19" />
+      </svg>
+    </button>
+  );
+}
+
 export function ScreenHeader({
   title,
   onBack,
@@ -30,25 +55,7 @@ export function ScreenHeader({
   return (
     <header className="flex items-center gap-3 px-4 pt-4 sm:px-8 sm:pt-6">
       {onBack ? (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={backLabel}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-cream ring-1 ring-lavender-300/40 transition hover:bg-white/20 active:scale-95"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-6 w-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M15 5 L8 12 L15 19" />
-          </svg>
-        </button>
+        <BackButton onBack={onBack} label={backLabel} />
       ) : (
         <span className="w-11 shrink-0" />
       )}

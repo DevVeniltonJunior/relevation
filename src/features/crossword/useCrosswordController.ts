@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  entryCell,
+  isLastCellOfWord,
   moveInGrid,
   nextCellInWord,
   previousCellInWord,
@@ -39,6 +39,9 @@ const ARROWS: Record<string, { dRow: number; dCol: number; axis: Direction }> = 
 
 const other = (direction: Direction): Direction => (direction === 'across' ? 'down' : 'across');
 
+/** Selecting a question always starts at its first position, even when it is protected. */
+const startOf = (word: BoardWord): Cursor => ({ cell: word.cells[0]!, direction: word.direction });
+
 interface ControllerOptions {
   level: GameLevel;
   progress: LevelProgress;
@@ -59,8 +62,7 @@ export function useCrosswordController({
   const [cursor, setCursor] = useState<Cursor>(() => {
     const initialId =
       progress.selectedWordId ?? level.wordIds.find((id) => !solved.has(id)) ?? level.wordIds[0]!;
-    const word = board.wordsById.get(initialId)!;
-    return { cell: entryCell(word, progress.entries, locked), direction: word.direction };
+    return startOf(board.wordsById.get(initialId)!);
   });
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -73,20 +75,15 @@ export function useCrosswordController({
       onChange({ ...progress, selectedWordId: activeWord.id });
   }, [activeWord.id, progress, onChange]);
 
-  const cursorFor = useCallback(
-    (word: BoardWord, state: LevelProgress = progress): Cursor => ({
-      cell: entryCell(word, state.entries, lockedCells(board, state)),
-      direction: word.direction,
-    }),
-    [board, progress],
-  );
-
-  /** Commits a progress change and derives success, error and level feedback from it. */
+  /**
+   * Commits a progress change, derives success and error feedback from it and
+   * moves the cursor. `typedAt` is the cell that consumed a typed character.
+   */
   const commit = useCallback(
-    (next: LevelProgress, options: { advanceFrom?: CellKey } = {}) => {
-      if (next === progress) return;
-      const newlySolved = solvedWordIds(level, next).filter((id) => !solved.has(id));
-      onChange(next);
+    (next: LevelProgress, typedAt?: CellKey) => {
+      const changed = next !== progress;
+      const newlySolved = changed ? solvedWordIds(level, next).filter((id) => !solved.has(id)) : [];
+      if (changed) onChange(next);
 
       const activeNow = wordStatus(board, next, activeWord.id);
       if (newlySolved.length > 0) {
@@ -95,25 +92,31 @@ export function useCrosswordController({
           (a, b) => Number(b === activeWord.id) - Number(a === activeWord.id),
         );
         setFeedback({ kind: 'solved', wordIds: ordered, token: Date.now() });
-      } else if (activeNow === 'incorrect' && options.advanceFrom) {
+      } else if (changed && typedAt && activeNow === 'incorrect') {
         setFeedback({ kind: 'incorrect', wordId: activeWord.id, token: Date.now() });
       }
 
-      if (!isLevelComplete(level, progress) && isLevelComplete(level, next)) {
+      if (changed && !isLevelComplete(level, progress) && isLevelComplete(level, next)) {
         onLevelComplete();
         return;
       }
-      if (activeNow === 'solved' && newlySolved.includes(activeWord.id)) {
+
+      const goToNextQuestion = () => {
         const order = level.wordIds;
         const nextId = [...order.slice(activeIndex + 1), ...order.slice(0, activeIndex)].find(
           (id) => wordStatus(board, next, id) !== 'solved',
         );
-        if (nextId) setCursor(cursorFor(board.wordsById.get(nextId)!, next));
-      } else if (options.advanceFrom) {
-        setCursor({
-          cell: nextCellInWord(activeWord, options.advanceFrom, lockedCells(board, next)),
-          direction: cursor.direction,
-        });
+        if (nextId) setCursor(startOf(board.wordsById.get(nextId)!));
+      };
+
+      if (typedAt) {
+        // Only typing through the last position of a solved word moves on to the next
+        // question, so the rest of an answer never spills into another word.
+        if (isLastCellOfWord(activeWord, typedAt) && activeNow === 'solved') goToNextQuestion();
+        else setCursor({ cell: nextCellInWord(activeWord, typedAt), direction: cursor.direction });
+      } else if (newlySolved.includes(activeWord.id)) {
+        // A revealed letter completed the word.
+        goToNextQuestion();
       }
     },
     [
@@ -125,38 +128,32 @@ export function useCrosswordController({
       activeWord,
       activeIndex,
       onLevelComplete,
-      cursorFor,
       cursor.direction,
     ],
   );
 
+  /**
+   * Every typed character consumes exactly one position of the active word. A
+   * protected cell (hint letter or part of a solved word) keeps its character,
+   * whatever was typed, and the cursor still advances one position.
+   */
   const typeCharacter = useCallback(
     (raw: string) => {
       const value = normalizeCharacter(raw);
       if (!value) return;
-      const target = locked.has(cursor.cell)
-        ? nextCellInWord(activeWord, cursor.cell, locked)
-        : cursor.cell;
-      if (locked.has(target)) return;
-      const next = setEntry(board, progress, target, value);
-      if (next === progress) {
-        setCursor({
-          cell: nextCellInWord(activeWord, target, locked),
-          direction: cursor.direction,
-        });
-        return;
-      }
-      commit(next, { advanceFrom: target });
+      const target = cursor.cell;
+      commit(locked.has(target) ? progress : setEntry(board, progress, target, value), target);
     },
-    [locked, cursor, activeWord, board, progress, commit],
+    [locked, cursor.cell, board, progress, commit],
   );
 
+  /** Clears the current cell, or steps back and clears the previous one; protected cells are only passed through. */
   const deleteCharacter = useCallback(() => {
     if (!locked.has(cursor.cell) && progress.entries[cursor.cell]) {
       commit(setEntry(board, progress, cursor.cell, null));
       return;
     }
-    const previous = previousCellInWord(activeWord, cursor.cell, locked);
+    const previous = previousCellInWord(activeWord, cursor.cell);
     if (!previous) return;
     setCursor({ cell: previous, direction: cursor.direction });
     commit(setEntry(board, progress, previous, null));
@@ -182,9 +179,9 @@ export function useCrosswordController({
   const selectWord = useCallback(
     (wordId: string) => {
       const word = board.wordsById.get(wordId);
-      if (word) setCursor(cursorFor(word));
+      if (word) setCursor(startOf(word));
     },
-    [board, cursorFor],
+    [board],
   );
 
   const selectRelative = useCallback(
@@ -229,13 +226,11 @@ export function useCrosswordController({
         selectRelative(1);
         return true;
       }
-      if (key.length === 1 && normalizeCharacter(key)) {
-        typeCharacter(key);
-        return true;
-      }
+      // Letters and digits arrive through the input's text instead, for physical and
+      // on-screen keyboards alike, so a character is never processed twice.
       return false;
     },
-    [board, cursor, deleteCharacter, selectRelative, typeCharacter],
+    [board, cursor, deleteCharacter, selectRelative],
   );
 
   const showHint = useCallback(

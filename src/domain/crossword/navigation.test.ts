@@ -1,6 +1,6 @@
-import { buildBoard, cellKey } from './board';
+import { buildBoard } from './board';
 import {
-  entryCell,
+  isLastCellOfWord,
   moveInGrid,
   nextCellInWord,
   previousCellInWord,
@@ -23,26 +23,31 @@ const board = buildBoard(
   ],
 );
 const casa = board.wordsById.get('casa')!;
-const none = new Set<ReturnType<typeof cellKey>>();
 
 describe('word navigation', () => {
-  it('advances to the next cell and stays on the last one', () => {
-    expect(nextCellInWord(casa, '0,0', none)).toBe('0,1');
-    expect(nextCellInWord(casa, '0,3', none)).toBe('0,3');
+  it('advances one position at a time and stays on the last one', () => {
+    expect(nextCellInWord(casa, '0,0')).toBe('0,1');
+    expect(nextCellInWord(casa, '0,1')).toBe('0,2');
+    expect(nextCellInWord(casa, '0,3')).toBe('0,3');
   });
 
-  it('skips protected cells when advancing and going back', () => {
-    const locked = new Set([cellKey(0, 1), cellKey(0, 2)]);
-    expect(nextCellInWord(casa, '0,0', locked)).toBe('0,3');
-    expect(previousCellInWord(casa, '0,3', locked)).toBe('0,0');
-    expect(previousCellInWord(casa, '0,0', locked)).toBeNull();
+  it('goes back one position at a time and stops at the start', () => {
+    expect(previousCellInWord(casa, '0,3')).toBe('0,2');
+    expect(previousCellInWord(casa, '0,1')).toBe('0,0');
+    expect(previousCellInWord(casa, '0,0')).toBeNull();
   });
 
-  it('enters a word at its first empty editable cell', () => {
-    expect(entryCell(casa, { '0,0': 'C' }, none)).toBe('0,1');
-    expect(entryCell(casa, { '0,0': 'C', '0,1': 'A', '0,2': 'S', '0,3': 'A' }, none)).toBe('0,0');
-    const allLocked = new Set(casa.cells);
-    expect(entryCell(casa, {}, allLocked)).toBe('0,0');
+  it('never skips a position, including the intersection shared with another word', () => {
+    // 0,2 is shared with SOL; walking CASA must still visit it.
+    const visited = [casa.cells[0]!];
+    while (!isLastCellOfWord(casa, visited.at(-1)!))
+      visited.push(nextCellInWord(casa, visited.at(-1)!));
+    expect(visited).toEqual(casa.cells);
+  });
+
+  it('recognizes the last position of a word', () => {
+    expect(isLastCellOfWord(casa, '0,3')).toBe(true);
+    expect(isLastCellOfWord(casa, '0,2')).toBe(false);
   });
 });
 

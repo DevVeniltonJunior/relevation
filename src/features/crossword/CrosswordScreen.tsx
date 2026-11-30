@@ -4,7 +4,7 @@ import { useGame } from '@/app/game-context';
 import type { Navigate } from '@/app/routes';
 import { Mascot } from '@/components/illustrations/Mascot';
 import { StarShape } from '@/components/illustrations/Scenery';
-import { Screen, ScreenHeader } from '@/components/layout/Screen';
+import { BackButton, Screen } from '@/components/layout/Screen';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import type { LevelId } from '@/domain/game/content';
 import { getLevel } from '@/domain/game/definition';
@@ -107,42 +107,45 @@ export function CrosswordScreen({ levelId, navigate }: { levelId: LevelId; navig
           </motion.div>
         )}
       </AnimatePresence>
-      <ScreenHeader
-        title={`Nível ${level.id}`}
-        onBack={() => navigate({ name: 'levels' })}
-        backLabel="Voltar para os níveis"
-        trailing={
-          <div className="flex items-center gap-2">
-            <MusicToggle />
-            <div
-              className={`w-12 sm:w-14 ${toast || completing ? 'animate-hop' : 'animate-float-soft'}`}
-            >
-              <Mascot
-                pose={completing ? 'levelComplete' : toast ? 'cheer' : 'idle'}
-                still={!toast && !completing}
-                className="w-full"
-              />
-            </div>
+      {/* One compact row: the board is the main element of this screen. */}
+      <header className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 pt-2 sm:gap-3 sm:px-6 sm:pt-4 compact:pt-1">
+        <BackButton onBack={() => navigate({ name: 'levels' })} label="Voltar para os níveis" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-x-2">
+            <h1 className="text-glow shrink-0 font-display text-xl leading-tight text-cream sm:text-3xl">
+              Nível {level.id}
+            </h1>
+            <h2 className="min-w-0 truncate text-sm font-extrabold text-lavender-100 sm:text-base">
+              {level.title}
+            </h2>
           </div>
-        }
-      />
-
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2.5 px-2 pt-1 pb-2 sm:gap-3 sm:px-6 sm:pb-5">
-        <div className="px-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="truncate text-lg font-extrabold text-cream sm:text-xl">{level.title}</h2>
-            <p className="shrink-0 text-sm font-extrabold text-star" aria-live="polite">
+          <div className="mt-0.5 flex items-center gap-2">
+            <ProgressBar
+              thin
+              value={solvedCount}
+              max={level.wordIds.length}
+              label={`Progresso do nível ${level.id}`}
+              className="flex-1"
+            />
+            <p className="shrink-0 text-xs font-extrabold text-star sm:text-sm" aria-live="polite">
               {solvedCount} de {level.wordIds.length}
             </p>
           </div>
-          <ProgressBar
-            value={solvedCount}
-            max={level.wordIds.length}
-            label={`Progresso do nível ${level.id}`}
-            className="mt-1.5"
+        </div>
+        <MusicToggle />
+        {/* Decorative; makes room for the board while the keyboard is open. */}
+        <div
+          className={`w-10 shrink-0 sm:w-12 compact:hidden ${toast || completing ? 'animate-hop' : 'animate-float-soft'}`}
+        >
+          <Mascot
+            pose={completing ? 'levelComplete' : toast ? 'cheer' : 'idle'}
+            still={!toast && !completing}
+            className="w-full"
           />
         </div>
+      </header>
 
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2 px-2 pt-2 pb-2 sm:gap-3 sm:px-6 sm:pb-5 compact:gap-1.5 compact:pt-1.5 compact:pb-1.5">
         <div className="relative flex min-h-0 flex-1 flex-col">
           <CrosswordBoard
             board={level.board}

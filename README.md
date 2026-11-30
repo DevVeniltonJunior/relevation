@@ -30,6 +30,7 @@ site stays gender-neutral until the final screen.
 - [Privacy limitations of static hosting](#privacy-limitations-of-static-hosting)
 - [Music](#music)
 - [Accessibility and motion](#accessibility-and-motion)
+- [Colors and dark mode](#colors-and-dark-mode)
 - [Asset credits and licenses](#asset-credits-and-licenses)
 
 ## Technology
@@ -40,7 +41,7 @@ site stays gender-neutral until the final screen.
 | Build       | Vite 7                                                                                         |
 | Animation   | Motion 12 for transitions and celebrations, CSS keyframes for ambient loops and the mascot rig |
 | Persistence | `localStorage`, versioned and validated                                                        |
-| Tests       | Vitest 3, React Testing Library, Playwright                                                    |
+| Tests       | Vitest 3, React Testing Library                                                                |
 | Quality     | ESLint 9 (typescript-eslint strict, jsx-a11y, react-hooks), Prettier                           |
 | CI/CD       | GitHub Actions, GitHub Pages                                                                   |
 
@@ -64,30 +65,25 @@ cp .env.example .env.local   # VITE_BABY_GENDER=unknown | boy | girl
 
 ## Scripts
 
-| Command                                   | What it does                                         |
-| ----------------------------------------- | ---------------------------------------------------- |
-| `npm run dev`                             | Development server with hot reload                   |
-| `npm run build`                           | Type check, then production build into `dist/`       |
-| `npm run preview`                         | Serve the production build locally                   |
-| `npm run lint`                            | ESLint                                               |
-| `npm run typecheck`                       | TypeScript, no emit                                  |
-| `npm run format` / `npm run format:check` | Prettier write / check                               |
-| `npm run test:unit`                       | Unit tests (domain, storage, environment)            |
-| `npm run test:integration`                | Component and flow tests with React Testing Library  |
-| `npm test`                                | Unit and integration tests together                  |
-| `npm run test:coverage`                   | Both suites with coverage thresholds (90%)           |
-| `npm run test:e2e`                        | Builds the three gender variants and runs Playwright |
-| `npm run screenshots`                     | Regenerates `docs/screenshots/`                      |
-| `npm run layouts:generate`                | Regenerates the crossword layouts (see below)        |
-
-The first Playwright run needs browsers: `npx playwright install chromium webkit`.
+| Command                                   | What it does                                        |
+| ----------------------------------------- | --------------------------------------------------- |
+| `npm run dev`                             | Development server with hot reload                  |
+| `npm run build`                           | Type check, then production build into `dist/`      |
+| `npm run preview`                         | Serve the production build locally                  |
+| `npm run lint`                            | ESLint                                              |
+| `npm run typecheck`                       | TypeScript, no emit                                 |
+| `npm run format` / `npm run format:check` | Prettier write / check                              |
+| `npm run test:unit`                       | Unit tests (domain, storage, environment)           |
+| `npm run test:integration`                | Component and flow tests with React Testing Library |
+| `npm test`                                | Unit and integration tests together                 |
+| `npm run test:coverage`                   | Both suites with coverage thresholds (90%)          |
+| `npm run layouts:generate`                | Regenerates the crossword layouts (see below)       |
 
 ## Project structure
 
 ```text
 .github/workflows/   ci.yml (checks) and deploy.yml (GitHub Pages)
-e2e/                 Playwright specs and helpers
-scripts/             Layout generator and e2e build script
+scripts/             Crossword layout generator
 src/
   app/               App shell, hash routes, route guards, game context
   components/
@@ -181,6 +177,18 @@ Hints are unlimited and carry no penalty:
 Revealed cells are marked with a small golden dot, protected from editing, saved, and shared with
 any intersecting word.
 
+**Typing over protected letters.** Hint letters and letters of solved words are protected, but the
+cursor never skips them. Players type the whole answer as they know it, and each character fills
+exactly one position:
+
+- Selecting a question puts the cursor on its first position, even if that letter is protected.
+- On a protected cell the typed character is consumed, the letter stays as it is (even if a
+  different character was typed), and the cursor moves one position forward.
+- <kbd>Backspace</kbd> and the arrow keys move through protected cells without changing them.
+- The game moves on to the next question only after the last position of a solved word is typed,
+  so with `1998` already revealed, typing `CIVICTYPER1998` never spills digits into another word.
+- Letters that are not protected stay editable.
+
 **Special hints.** `autoRevealSegments` lists parts of the answer, as written, that appear together
 with the first hint. They are matched after normalization, so `'TÉCNICA DE'` targets
 `TECNICADE…`. Configured today:
@@ -238,8 +246,8 @@ No code change or commit is needed.
 
 [`deploy.yml`](.github/workflows/deploy.yml) runs on pushes to `main` and on manual dispatch:
 
-1. **Verify** calls the full CI workflow (formatting, lint, types, unit, integration, coverage,
-   build, end-to-end). Deployment never runs if any check fails.
+1. **Verify** calls the full CI workflow (formatting, lint, types, unit and integration
+   tests with coverage thresholds, build). Deployment never runs if any check fails.
 2. **Build** uses `actions/configure-pages` to find the site's base path (`/<repository>/` for a
    project site, `/` for a user site or custom domain) and builds with that `BASE_PATH` and the
    `VITE_BABY_GENDER` repository variable (default `unknown`).
@@ -249,23 +257,38 @@ No code change or commit is needed.
 
 Screens use hash routes (`#/niveis`, `#/nivel/2`, `#/segredo`…), so refreshing any screen on GitHub
 Pages never returns a 404. All assets (fonts, favicon, scripts) are emitted relative to the base
-path, and the end-to-end suite serves every build under `/revelacao/` to confirm that.
+path.
 
 [`ci.yml`](.github/workflows/ci.yml) runs the same checks on every pull request and push to `main`.
 
 ## Testing
 
-| Suite       | Location            | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit        | `src/**/*.test.ts`  | normalization (accents, digits), layout validation and intersections, word/level completion, unlocking, overall progress, cell navigation, hint progression and special segments, environment parsing, persistence round-trips and corrupted data                                                                                                                                                                                                                  |
-| Integration | `src/**/*.test.tsx` | cell selection and direction toggling, typing answers, shared intersection updates, correct and incorrect feedback, hint dialog and letter reveals, special hints, level completion and navigation, reviewing completed levels, restoring progress, restart confirmation, route guards, finale variants                                                                                                                                                            |
-| End-to-end  | `e2e/`              | all 40 answers typed and all 40 solved with hints, locked level and early reveal access, refresh mid-level, reopening the app, the three gender builds, migrating completed progress from an `unknown` build to a `boy`/`girl` build, the `1998`/`DE FRANGO`/`TÉCNICA DE` hints, the `AMOR` trick question, mobile keyboard input (Android and iOS emulation), reduced motion, viewport widths from 320 to 1440 px, and asset paths under the GitHub Pages subpath |
+| Suite       | Location            | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `src/**/*.test.ts`  | normalization (accents, digits), layout validation and intersections, word/level completion, unlocking, overall progress, cell navigation, hint progression and special segments, environment parsing, persistence round-trips and corrupted data, board cell sizing and active-word scrolling, hidden-input interpretation, on-screen keyboard detection                                                                                                                                      |
+| Integration | `src/**/*.test.tsx` | cell selection and direction toggling, typing answers, shared intersection updates, correct and incorrect feedback, typing through protected, hint-revealed and numeric letters, Backspace and arrows over protected cells, virtual keyboard input without duplicates, hint dialog and letter reveals, special hints, level completion and navigation, reviewing completed levels, restoring progress, restart confirmation, route guards, finale variants, visual viewport and keyboard state |
 
-Each gender is a separate production build (`scripts/build-e2e.mjs` → `dist-e2e/<gender>`), served
-on its own port, so no `boy` or `girl` build is ever deployed for testing.
+There is no end-to-end suite. This is a small, temporary project, so browser automation was removed
+to keep dependencies and CI time down. Real-device behavior is checked by hand instead; see
+[Manual validation](#manual-validation).
 
 Coverage thresholds of 90% (lines, branches, functions, statements) apply to the crossword engine,
 game progression, hints, persistence, route guards and environment parsing.
+
+### Manual validation
+
+Tests cannot reproduce real keyboards, browser chrome or forced dark modes, so check these on real
+phones before sharing a new version, prioritizing Samsung Internet on Android:
+
+- each level with the keyboard closed (whole board visible when it fits) and open (board stays the
+  main element, the active word stays visible, the question and **Dica** stay reachable);
+- typing long horizontal and vertical answers, intersections, repeated letters, `1998` after the
+  first hint, Backspace, and Samsung Keyboard / Gboard / iOS keyboards (no duplicated letters);
+- rotation, small and large phones, and system dark mode (colors unchanged, see below);
+- level completion, the countdown and the reveal.
+
+The screenshots in `docs/screenshots/` were captured before the end-to-end suite was removed and
+are now updated by hand.
 
 ## Progress persistence
 
@@ -323,12 +346,34 @@ browser. Playback pauses while the tab is hidden. On iPhones, the silent switch 
   get a written message and a gentle shake, and hint letters get a dot marker.
 - Mobile: a hidden input configured for virtual keyboards (uppercase, no autocorrect, 16 px to avoid
   iOS zoom), a keyboard button, layout sized to the visual viewport so the keyboard does not cover
-  the question, safe-area padding, and touch targets of at least 44 px. Cells never shrink below
-  28 px; the board scrolls and follows the active cell instead.
+  the question, safe-area padding, and touch targets of at least 40–44 px. Letters and digits are
+  read only from the input's text, never from key events, so no keyboard types a character twice.
+- Gameplay layout: one compact header row (level, progress, music) leaves most of the screen to the
+  board. When an on-screen keyboard is open (detected from the
+  [Visual Viewport API](https://developer.mozilla.org/docs/Web/API/Visual_Viewport_API)) or the
+  screen is short, the mascot hides and the question card tightens. Android Chromium browsers also
+  get `interactive-widget=resizes-content`; without the Visual Viewport API the layout falls back to
+  `100dvh` (or `100vh`). The board shows in full when it fits with cells of at least 28 px;
+  otherwise cells stay at a comfortable 34 px and the board scrolls by itself, only when the active
+  word (or, for very long answers, the active cell) is out of view.
 - `prefers-reduced-motion` stops ambient loops, removes confetti and star bursts, and turns
   transitions into simple fades. The countdown and reveal stay fully understandable.
 - Ambient loops pause while the tab is hidden. Animations use only `transform` and `opacity`, and
   no SVG filters or `backdrop-filter` are used, so phones only composite moving layers.
+
+## Colors and dark mode
+
+The palette is fixed: there is no separate dark theme. The page declares
+`<meta name="color-scheme" content="only light">` and `color-scheme: only light` on `html`, the
+standard opt-out from browser auto-darkening:
+
+- **Chrome on Android** (forced dark for web contents): respected. Verified in desktop Chromium with
+  forced dark enabled; not yet checked on a real Android phone.
+- **Samsung Internet**, whose dark mode follows the system dark theme by default: not verified on a
+  device. Samsung documents `color-scheme` support only alongside a Labs option, and its developer
+  relations team has stated that sites cannot fully bypass its dark mode, so cells and cards may
+  still be darkened. If that happens, the fix is on the player's side: turn off dark mode for
+  websites in Samsung Internet's settings, or enable _Labs → Use website dark theme_.
 
 ## Asset credits and licenses
 

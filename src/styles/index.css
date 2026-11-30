@@ -2,6 +2,18 @@
 @import '@fontsource/pacifico/latin-400.css';
 @import '@fontsource-variable/nunito/wght.css';
 
+/* An on-screen keyboard is open (set by useVisualViewport). */
+@custom-variant keyboard (&:where([data-keyboard-open] *));
+/* Little vertical room: keyboard open, landscape phone or small screen. */
+@custom-variant compact {
+  &:where([data-keyboard-open] *) {
+    @slot;
+  }
+  @media (max-height: 640px) {
+    @slot;
+  }
+}
+
 @theme {
   --font-display: 'Pacifico', 'Brush Script MT', cursive;
   --font-sans: 'Nunito Variable', 'Nunito', ui-rounded, system-ui, sans-serif;
@@ -26,6 +38,8 @@
 
 @layer base {
   html {
+    /* Opts out of browser auto-dark modes so cells and cards keep their colors. */
+    color-scheme: only light;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     background: var(--color-celestial-900);
@@ -67,6 +81,18 @@
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* The keyboard covers the home indicator, so its safe-area inset is wasted space. */
+[data-keyboard-open] .app-shell {
+  padding-bottom: 0;
+}
+
+/* Browsers without dynamic viewport units (and without the Visual Viewport API). */
+@supports not (height: 100dvh) {
+  .app-shell {
+    height: var(--app-height, 100vh);
+  }
 }
 
 .text-glow {
